@@ -1,38 +1,53 @@
 import { Analytics } from '@vercel/analytics/next'
-import { Inter } from 'next/font/google'
-import './portfolio-extras.css'
+import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
+import { site } from '@/lib/content'
 import './globals.css'
-import './loader.css'
-import { IntroLoader } from '@/components/intro-loader'
 
-// Inter 300 is used by the intro loader only.
-const inter = Inter({ subsets: ['latin'], weight: '300', display: 'swap' })
+const serif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
+  display: 'swap',
+})
+const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' })
+
+const title = `${site.name} | AI/ML & Backend Engineer`
 
 export const metadata: Metadata = {
-  title: 'Yashas.io',
-  description: 'Independent developer and creative technologist crafting thoughtful digital products and expressive interfaces.',
-  generator: 'Yashas',
+  metadataBase: new URL(site.url),
+  title,
+  description: site.description,
+  authors: [{ name: site.name, url: site.url }],
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: site.name,
+    title,
+    description: site.description,
+    locale: 'en_US',
+  },
+  twitter: { card: 'summary_large_image', title, description: site.description },
 }
 
 export const viewport: Viewport = {
   colorScheme: 'dark',
-  themeColor: '#0b0b0d',
+  themeColor: '#0b0b0b',
 }
 
-// Runs before the loader is parsed:
-// - repeat visit this session → hide the loader before first paint (no flash);
-// - otherwise lock scroll, and enforce the hard cap (4.5s, or 0.6s with reduced motion) here rather than in
-//   React, so it holds even if the app's JavaScript is slow to hydrate. IntroLoader handles the normal path.
-const introScript = `(function(){var d=document.documentElement,w=window;try{if(sessionStorage.getItem('introSeen')==='1'){d.classList.add('intro-skip');w.__introDone=true;return}}catch(e){}d.classList.add('intro-active');var rm=false;try{rm=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}setTimeout(function(){if(w.__introDone)return;d.classList.add('intro-timeout');d.classList.remove('intro-active');try{sessionStorage.setItem('introSeen','1')}catch(e){}w.__introDone=true;w.dispatchEvent(new Event('intro:done'))},Math.max(0,(rm?600:4500)-performance.now()))})()`
+// Hides [data-reveal] elements before first paint, only when they will be animated in.
+const revealScript = `try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window)document.documentElement.classList.add('reveal')}catch(e){}`
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased">
-        <script dangerouslySetInnerHTML={{ __html: introScript }} />
-        <noscript><style>{'#intro-loader{display:none}'}</style></noscript>
-        <IntroLoader fontFamily={inter.style.fontFamily} />
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: revealScript }} />
+      </head>
+      <body>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
